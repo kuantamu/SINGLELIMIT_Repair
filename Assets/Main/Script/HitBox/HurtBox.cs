@@ -58,7 +58,7 @@ public class HurtBox : MonoBehaviour
         if (status == null) return false;
 
         // 無敵かどうかは TakeDamage の前に確認しておく
-        bool invincible = status.statusBase.HitState == HitState.Invincible;
+        bool invincible = status.GetStatusBase().HitState == HitState.Invincible;
 
         // 部位の倍率を掛けてダメージを受ける(無敵なら Miss 表示)
         info.AttackPower *= damageMultiplier;

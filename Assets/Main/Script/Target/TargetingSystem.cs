@@ -314,7 +314,7 @@ public class TargetingSystem : MonoBehaviour
             return false;
 
         // 陣営判定
-        if (target.Status.statusBase.Faction != factionFilter)
+        if (target.Status.GetStatusBase().Faction != factionFilter)
             return false;
 
         Vector3 direction =

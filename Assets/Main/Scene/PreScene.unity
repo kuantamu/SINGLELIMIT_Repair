@@ -171,7 +171,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 15
+  m_Radius: 1000
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &11397050
 MonoBehaviour:
@@ -187,7 +187,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TargetingSystem
   owner: {fileID: 1046690026}
   viewTransform: {fileID: 0}
-  searchRadius: 15
+  searchRadius: 1000
   factionFilter: 1
   useViewCheck: 1
   viewAngle: 360
@@ -742,6 +742,8 @@ MonoBehaviour:
     SlashResistance: 0
     PierceResistance: 0
     StrikeResistance: 0
+  playerStatusBase: {fileID: 0}
+  enemyStatusBase: {fileID: 11400000, guid: b13f72b94afd70f409b4b51477e3c717, type: 2}
   onHitBuffs: []
 --- !u!114 &363104320
 MonoBehaviour:
@@ -1127,7 +1129,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 35de2730f62184744858d16885ee6c69, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TimelineActionPlayer
-  animator: {fileID: 0}
+  animator: {fileID: 1362250571}
   eventReceiver: {fileID: 1046690021}
   presets:
   - {fileID: 11400000, guid: 912057253fdd86e47b1d05863fbb4e04, type: 2}
@@ -1338,15 +1340,17 @@ MonoBehaviour:
   statusBase:
     HitState: 0
     Faction: 0
-    MaxHP: 100
+    MaxHP: 0
     CurrentHP: 0
-    Attack: 10
+    Attack: 0
     CriticalRate: 0
     CriticalMult: 0
     DefenseRate: 0
     SlashResistance: 1
     PierceResistance: 1
     StrikeResistance: 1
+  playerStatusBase: {fileID: 11400000, guid: c56b85a758037554daacc07253edf897, type: 2}
+  enemyStatusBase: {fileID: 0}
   onHitBuffs: []
 --- !u!114 &1046690024
 MonoBehaviour:
@@ -1459,6 +1463,8 @@ MonoBehaviour:
     SlashResistance: 0
     PierceResistance: 0
     StrikeResistance: 0
+  playerStatusBase: {fileID: 0}
+  enemyStatusBase: {fileID: 0}
   onHitBuffs: []
 --- !u!114 &1322244946
 MonoBehaviour:
@@ -2544,118 +2550,6 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
---- !u!1 &1834702709
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1834702713}
-  - component: {fileID: 1834702712}
-  - component: {fileID: 1834702711}
-  - component: {fileID: 1834702710}
-  m_Layer: 6
-  m_Name: Cube
-  m_TagString: Ground
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!65 &1834702710
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1834702709}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!23 &1834702711
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1834702709}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &1834702712
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1834702709}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!4 &1834702713
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1834702709}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5, z: 23}
-  m_LocalScale: {x: 3, y: 3, z: 3}
-  m_ConstrainProportionsScale: 1
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!95 &1929101069 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: d62327f55245d7e48a6e42613dc119ea, type: 3}
@@ -3318,15 +3212,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8879528566716807029, guid: d62327f55245d7e48a6e42613dc119ea, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.024466038
+      value: 0.024466198
       objectReference: {fileID: 0}
     - target: {fileID: 8879528566716807029, guid: d62327f55245d7e48a6e42613dc119ea, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.1371073
+      value: 1.1371074
       objectReference: {fileID: 0}
     - target: {fileID: 8879528566716807029, guid: d62327f55245d7e48a6e42613dc119ea, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.095864296
+      value: 0.09586334
       objectReference: {fileID: 0}
     - target: {fileID: 8879528566716807029, guid: d62327f55245d7e48a6e42613dc119ea, type: 3}
       propertyPath: m_LocalRotation.w
@@ -3366,7 +3260,6 @@ SceneRoots:
   - {fileID: 300688091}
   - {fileID: 1678673853}
   - {fileID: 1046690015}
-  - {fileID: 1834702713}
   - {fileID: 1322244944}
   - {fileID: 363104321}
   - {fileID: 69297857}

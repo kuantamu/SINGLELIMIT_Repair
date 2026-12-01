@@ -8,7 +8,12 @@ using UnityEngine;
 [RequireComponent(typeof(DamagePopupGenerator))]
 public class CharactorStatus : MonoBehaviour
 {
-    [SerializeField] public StatusBase statusBase = new StatusBase();
+    [SerializeField] private StatusBase statusBase;
+
+    [SerializeField]
+    private PlayerStatusBase playerStatusBase;
+    [SerializeField]
+    private EnemyStatusBase enemyStatusBase;
 
     [Header("攻撃が当たったとき、相手に付与するバフ・デバフ")]
     [SerializeField] private List<BuffGrant> onHitBuffs = new List<BuffGrant>();
@@ -37,6 +42,14 @@ public class CharactorStatus : MonoBehaviour
 
     private void Awake()
     {
+        if (playerStatusBase != null)
+        {
+            statusBase = playerStatusBase.GetStatusBase();
+        }
+        if (enemyStatusBase != null)
+        {
+            statusBase = enemyStatusBase.GetStatusBase();
+        }
         statusBase.CurrentHP = statusBase.MaxHP;
     }
 
@@ -46,6 +59,14 @@ public class CharactorStatus : MonoBehaviour
         Buffs.UpdateEffects(Time.deltaTime);
     }
     #region ステータス取得
+
+    public StatusBase GetStatusBase()
+    {
+        return statusBase;
+    }
+
+
+
     // ============================================================
     //  バフ・デバフ:付与
     //
@@ -196,7 +217,7 @@ public class CharactorStatus : MonoBehaviour
             return;
         }
         float Critical = damage.IsCritical ? damage.CriticalMultiplier : 1;
-        float dam = damage.AttackPower * Critical;
+        float dam = (damage.AttackPower - damage.AttackPower * (0.01f * statusBase.DefenseRate)) * Critical;
         statusBase.CurrentHP -= dam;
         Popup.Damage((int)dam);
         Debug.Log(statusBase.CurrentHP + "/" + statusBase.MaxHP + "Critical:" + damage.IsCritical);

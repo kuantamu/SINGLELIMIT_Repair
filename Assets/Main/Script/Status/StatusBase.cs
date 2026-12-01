@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.PostProcessing;
 
 public enum AttributeType
 {
@@ -26,34 +27,34 @@ public enum Faction
 [Serializable]
 public struct StatusBase
 {
-    [SerializeField]
+    [SerializeField,Tooltip("ƒqƒbƒgó‘Ô")]
     public HitState HitState;
-    [SerializeField]
+    [SerializeField,Tooltip("w‰c")]
     public Faction Faction;
     //Å‘åHP
-    [SerializeField]
+    [SerializeField,Tooltip("Å‘åHP")]
     public float MaxHP;
     //Œ»İHP
-    [SerializeField]
+    [SerializeField,Tooltip("Œ»İHP")]
     public float CurrentHP;
     //UŒ‚
-    [SerializeField]
+    [SerializeField,Tooltip("UŒ‚")]
     public float Attack;
 
-    [SerializeField]
+    [SerializeField,Tooltip("‹}Š—¦(0`100)"),Range(0,100)]
     public float CriticalRate;
 
-    [SerializeField]
+    [SerializeField,Tooltip("‹}Š”{—¦")]
     public float CriticalMult;
 
-    [SerializeField]
+    [SerializeField,Tooltip("–hŒä—¦(0`100)"),Range(0,100)]
     public float DefenseRate;
 
-    [SerializeField]
+    [SerializeField,Tooltip("aŒ‚‘Ï«")]
     public float SlashResistance;
-    [SerializeField]
+    [SerializeField,Tooltip("ŠÑ’Ê‘Ï«")]
     public float PierceResistance;
-    [SerializeField]
+    [SerializeField,Tooltip("‘ÅŒ‚‘Ï«")]
     public float StrikeResistance;
 
     public float GetResistance(AttributeType type)
