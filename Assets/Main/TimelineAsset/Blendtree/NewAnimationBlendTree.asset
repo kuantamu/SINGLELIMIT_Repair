@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cc339fb532372648a3ed6271b77aeab, type: 3}
+  m_Name: NewAnimationBlendTree
+  m_EditorClassIdentifier: Assembly-CSharp::TimelineActionSystem.Animation.AnimationBlendTree
+  blendType: 1
+  parameterX: MoveX
+  parameterY: MoveY
+  children:
+  - animationClip: {fileID: 3094330708855449807, guid: 6deac83e30d8acd4cbb8c7d8a11545bd, type: 3}
+    childBlendTree: {fileID: 0}
+    threshold: 1
+    positionY: 0
+    directParameter: 
+    speed: 1
+    loop: 1
+  - animationClip: {fileID: 3094330708855449807, guid: a333b7b43cbe387438f463c8b67a349c, type: 3}
+    childBlendTree: {fileID: 0}
+    threshold: 0
+    positionY: 1
+    directParameter: 
+    speed: 1
+    loop: 1
+  - animationClip: {fileID: 3094330708855449807, guid: a8e6c7cf678a13541a726c2ae9ec00e3, type: 3}
+    childBlendTree: {fileID: 0}
+    threshold: -1
+    positionY: 0
+    directParameter: 
+    speed: 1
+    loop: 1
+  - animationClip: {fileID: 3094330708855449807, guid: 8345db46ec1fd9246874dfd961c7acec, type: 3}
+    childBlendTree: {fileID: 0}
+    threshold: 0
+    positionY: -1
+    directParameter: 
+    speed: 1
+    loop: 1

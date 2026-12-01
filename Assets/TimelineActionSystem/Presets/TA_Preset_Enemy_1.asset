@@ -23,9 +23,9 @@ MonoBehaviour:
     transitionDuration: 0.15
   - id: 1
     actionName: Run
-    timeline: {fileID: 11400000, guid: 2d2807896194ed34fa82cfd328831ec8, type: 2}
+    timeline: {fileID: 11400000, guid: f93b76e57ed9d9d4c9ff45e2425041c3, type: 2}
     loopAnimation: 1
-    animationClip: {fileID: 3094330708855449807, guid: 6deac83e30d8acd4cbb8c7d8a11545bd, type: 3}
+    animationClip: {fileID: 0}
     defaultSpeed: 1
     transitionDuration: 0.15
   - id: 2

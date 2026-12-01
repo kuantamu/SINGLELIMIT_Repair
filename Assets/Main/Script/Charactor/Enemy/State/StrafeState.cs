@@ -63,10 +63,6 @@ public class StrafeState : IEnemyState
                 currentPhase = BehaviorPhase.Observe;
             }
         }
-        else
-        {
-            currentPhase = BehaviorPhase.Approach;
-        }
 
 
         //if (machine.AttackCooldown <= 0f)
@@ -113,10 +109,12 @@ public class StrafeState : IEnemyState
             case BehaviorPhase.Approach:
                 // Implement approach behavior
                 machine.Move(direction);
+                machine.WalkBlend(new Vector2(1, 0));
                 break;
             case BehaviorPhase.Retreat:
                 // Implement retreat behavior
                 machine.StrafeMove(-direction);
+                machine.WalkBlend(new Vector2(-1, 0));
                 break;
             case BehaviorPhase.Observe:
                 // Implement observe behavior
@@ -132,7 +130,9 @@ public class StrafeState : IEnemyState
                 Vector3 lateralDirection =
                     Vector3.Cross(Vector3.up, direction)
                     * strafeDirection;
+
                 machine.StrafeMove(lateralDirection);
+                machine.WalkBlend(new Vector2(0, lateralDirection.z <= 0 ? 1 : -1));
                 Debug.Log("Strafing...");
                 break;
         }
@@ -142,7 +142,7 @@ public class StrafeState : IEnemyState
         return machine.EnemyPosition;
     }
 
-    
+
     private void UpdateStrafeDirection()
     {
         directionChangeTimer += Time.deltaTime;

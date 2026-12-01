@@ -1,5 +1,5 @@
-
 using System;
+using TimelineActionSystem.Animation;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -196,5 +196,18 @@ public class EnemyController : MonoBehaviour
 
         Gizmos.color = Color.green;
         Gizmos.DrawWireSphere(transform.position, preferredDistance);
+    }
+
+    public void UpdateMovementAnimation(Vector2 moveInput)
+    {
+        Debug.Log($"UpdateMovementAnimation called with moveInput: {moveInput}");
+        moveInput = Vector2.ClampMagnitude(moveInput, 1f);
+
+        bool xResult = actionPlayer.SetAnimationFloat("MoveX", moveInput.x);
+        bool yResult = actionPlayer.SetAnimationFloat("MoveY", moveInput.y);
+
+        Debug.Log($"MoveX: {xResult}, MoveY: {yResult}");
+        actionPlayer.SetAnimationFloat("MoveX", moveInput.x);
+        actionPlayer.SetAnimationFloat("MoveY", moveInput.y);
     }
 }

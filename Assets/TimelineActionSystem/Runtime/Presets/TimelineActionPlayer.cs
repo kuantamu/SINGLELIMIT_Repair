@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
+using TimelineActionSystem.Animation;
 
 [RequireComponent(typeof(PlayableDirector))]
 public sealed class TimelineActionPlayer : MonoBehaviour
@@ -22,8 +23,10 @@ public sealed class TimelineActionPlayer : MonoBehaviour
 
     private PlayableGraph graph;
     private AnimationMixerPlayable mixer;
-    private readonly AnimationClipPlayable[] clips =
-        new AnimationClipPlayable[2];
+    // 各スロットは通常Clip、またはAnimationTrack全体のPlayableを保持する。
+    private readonly Playable[] slotRoots = new Playable[2];
+    private readonly AnimationClipPlayable[] legacyClips = new AnimationClipPlayable[2];
+    private readonly AnimationPlayer[] animationPlayers = new AnimationPlayer[2];
 
     private PlayableDirector eventDirector;
 
@@ -305,13 +308,11 @@ public sealed class TimelineActionPlayer : MonoBehaviour
         bool force,
         bool isDefault)
     {
-        if (preset == null ||
-            entry == null ||
-            entry.animationClip == null)
+        if (preset == null || entry == null ||
+            (entry.animationClip == null && !HasAnimationTrack(entry.timeline)))
         {
             Debug.LogWarning(
-                "再生できません。プリセット、エントリ、" +
-                "AnimationClip の設定を確認してください。",
+                "再生できません。プリセット、エントリ、AnimationClipまたはAnimationTrackを確認してください。",
                 this);
             return false;
         }
@@ -320,8 +321,8 @@ public sealed class TimelineActionPlayer : MonoBehaviour
         duration = Mathf.Max(0f, duration);
 
         // 同一プリセット・同一 Timeline の通常再生は無視する。
-        // ForcePlay なら同じアクションも再スタートできる。
-        if (!force && IsSameAction(preset, entry))
+        // ForcePlay なら同じアクションも再スタートできない。
+        if (IsSameAction(preset, entry))
             return false;
 
         // 現在の再生が変更を許可していない場合は拒否する。
@@ -344,18 +345,33 @@ public sealed class TimelineActionPlayer : MonoBehaviour
         int nextSlot = currentSlot < 0 ? 0 : 1 - currentSlot;
         ClearSlot(nextSlot);
 
-        clips[nextSlot] = AnimationClipPlayable.Create(
-            graph, entry.animationClip);
-
-        clips[nextSlot].SetSpeed(speed);
-        clips[nextSlot].SetApplyFootIK(false);
-        clips[nextSlot].SetApplyPlayableIK(false);
-
-        if (!graph.Connect(clips[nextSlot], 0, mixer, nextSlot))
+        TimelineActionSystem.Animation.AnimationTrack animationTrack = FindAnimationTrack(entry.timeline);
+        if (animationTrack != null)
         {
-            clips[nextSlot].Destroy();
-            clips[nextSlot] = default;
-            Debug.LogError("AnimationClipPlayable の接続に失敗しました。", this);
+            animationPlayers[nextSlot] = new AnimationPlayer(graph, animationTrack);
+            if (!animationPlayers[nextSlot].IsValid)
+            {
+                animationPlayers[nextSlot].Destroy();
+                animationPlayers[nextSlot] = null;
+                Debug.LogError("AnimationPlayerの構築に失敗しました。", this);
+                return false;
+            }
+            slotRoots[nextSlot] = animationPlayers[nextSlot].RootPlayable;
+        }
+        else
+        {
+            legacyClips[nextSlot] = AnimationClipPlayable.Create(graph, entry.animationClip);
+            legacyClips[nextSlot].SetSpeed(0); // Updateから手動で時刻を進める
+            legacyClips[nextSlot].SetApplyFootIK(false);
+            legacyClips[nextSlot].SetApplyPlayableIK(false);
+            slotRoots[nextSlot] = legacyClips[nextSlot];
+        }
+
+        if (!slotRoots[nextSlot].IsValid() ||
+            !graph.Connect(slotRoots[nextSlot], 0, mixer, nextSlot))
+        {
+            ClearSlot(nextSlot);
+            Debug.LogError("アニメーションPlayableの接続に失敗しました。", this);
             return false;
         }
 
@@ -368,14 +384,9 @@ public sealed class TimelineActionPlayer : MonoBehaviour
 
         actionElapsed = 0f;
 
-        double timelineLength = entry.timeline != null
-            ? entry.timeline.duration
-            : 0d;
-
-        float clipLength = entry.animationClip.length;
-        float totalLength = Mathf.Max(
-            clipLength, (float)timelineLength);
-
+        double timelineLength = entry.timeline != null ? entry.timeline.duration : 0d;
+        float clipLength = entry.animationClip != null ? entry.animationClip.length : 0f;
+        float totalLength = Mathf.Max(clipLength, (float)timelineLength);
         actionDuration = entry.loopAnimation
             ? float.PositiveInfinity
             : Mathf.Max(0.01f, totalLength / speed);
@@ -535,6 +546,42 @@ public sealed class TimelineActionPlayer : MonoBehaviour
             }
         }
 
+        if (activeEntry != null && currentSlot >= 0)
+        {
+            // 遷移中は新しいアクション(targetSlot)だけを進め、旧アクションの姿勢を保持する。
+            int activeSlot = transitioning ? targetSlot : currentSlot;
+            if (activeSlot >= 0)
+            {
+                double localTime = actionElapsed * eventSpeed;
+
+                // ループ再生の場合、Timeline全体の再生時間を先頭に戻す
+                if (activeEntry.loopAnimation &&
+                    activeEntry.timeline != null &&
+                    activeEntry.timeline.duration > 0d)
+                {
+                    localTime %= activeEntry.timeline.duration;
+                }
+
+                if (animationPlayers[activeSlot] != null &&
+                    animationPlayers[activeSlot].IsValid)
+                {
+                    animationPlayers[activeSlot].Evaluate(
+                        localTime,
+                        dt * eventSpeed);
+                }
+
+                if (legacyClips[activeSlot].IsValid())
+                {
+                    double clipTime = localTime;
+                    if (activeEntry.loopAnimation && activeEntry.animationClip != null && activeEntry.animationClip.length > 0f)
+                        clipTime %= activeEntry.animationClip.length;
+                    else if (activeEntry.animationClip != null)
+                        clipTime = Math.Min(clipTime, activeEntry.animationClip.length);
+                    legacyClips[activeSlot].SetTime(Math.Max(0d, clipTime));
+                }
+            }
+        }
+
         if (eventPlaying)
         {
             eventElapsed += dt * eventSpeed;
@@ -548,25 +595,71 @@ public sealed class TimelineActionPlayer : MonoBehaviour
                 StopEventTimeline(stopVfx: false);
         }
 
-        if (activeEntry != null &&
-            !activeEntry.loopAnimation)
+        // 再生時間を更新
+        if (activeEntry != null)
         {
             actionElapsed += dt;
 
-            if (actionElapsed >= actionDuration)
+            // ループしないアクションだけ終了判定を行う
+            if (!activeEntry.loopAnimation &&
+                actionElapsed >= actionDuration)
             {
                 bool wasDefault = activeIsDefault;
 
                 FinishActiveAction();
 
-                // 通常アクション終了時はデフォルト再生に戻る。
-                // デフォルト自身が終了した場合は再帰再生しない。
                 if (!wasDefault)
                     PlayDefault();
             }
         }
 
         graph.Evaluate(dt);
+    }
+
+    // AnimationTrack パラメータ操作 API
+
+    /// <summary>現在再生中（遷移中は遷移先）のAnimationTrackのFloatパラメータを更新します。</summary>
+    public bool SetAnimationFloat(string parameterName, float value)
+    {
+        AnimationPlayer player = GetParameterTargetPlayer();
+        return player != null && player.IsValid && player.Parameters.SetFloat(parameterName, value);
+    }
+
+    /// <summary>現在再生中（遷移中は遷移先）のAnimationTrackのIntパラメータを更新します。</summary>
+    public bool SetAnimationInt(string parameterName, int value)
+    {
+        AnimationPlayer player = GetParameterTargetPlayer();
+        return player != null && player.IsValid && player.Parameters.SetInt(parameterName, value);
+    }
+
+    /// <summary>現在再生中（遷移中は遷移先）のAnimationTrackのBoolパラメータを更新します。</summary>
+    public bool SetAnimationBool(string parameterName, bool value)
+    {
+        AnimationPlayer player = GetParameterTargetPlayer();
+        return player != null && player.IsValid && player.Parameters.SetBool(parameterName, value);
+    }
+
+    /// <summary>現在再生中（遷移中は遷移先）のAnimationTrackのTriggerを発火します。</summary>
+    public bool SetAnimationTrigger(string parameterName)
+    {
+        AnimationPlayer player = GetParameterTargetPlayer();
+        return player != null && player.IsValid && player.Parameters.SetTrigger(parameterName);
+    }
+
+    /// <summary>現在再生中（遷移中は遷移先）のAnimationTrackのTriggerをリセットします。</summary>
+    public bool ResetAnimationTrigger(string parameterName)
+    {
+        AnimationPlayer player = GetParameterTargetPlayer();
+        return player != null && player.IsValid && player.Parameters.ResetTrigger(parameterName);
+    }
+
+    /// <summary>パラメータ更新対象のAnimationPlayerを取得します。</summary>
+    private AnimationPlayer GetParameterTargetPlayer()
+    {
+        int slot = transitioning ? targetSlot : currentSlot;
+        if (slot < 0 || slot >= animationPlayers.Length)
+            return null;
+        return animationPlayers[slot];
     }
 
     // 検索・破棄
@@ -614,18 +707,38 @@ public sealed class TimelineActionPlayer : MonoBehaviour
 
     private void ClearSlot(int slot)
     {
-        if (clips[slot].IsValid())
+        if (mixer.IsValid())
         {
-            if (graph.IsValid())
+            if (mixer.GetInput(slot).IsValid())
                 graph.Disconnect(mixer, slot);
-
-            clips[slot].Destroy();
-            clips[slot] = default;
+            mixer.SetInputWeight(slot, 0f);
         }
 
-        if (mixer.IsValid())
-            mixer.SetInputWeight(slot, 0f);
+        if (animationPlayers[slot] != null)
+        {
+            animationPlayers[slot].Destroy();
+            animationPlayers[slot] = null;
+        }
+        else if (legacyClips[slot].IsValid())
+        {
+            legacyClips[slot].Destroy();
+        }
+
+        legacyClips[slot] = default;
+        slotRoots[slot] = default;
     }
+
+    private static TimelineActionSystem.Animation.AnimationTrack FindAnimationTrack(TimelineAsset asset)
+    {
+        if (asset == null) return null;
+        foreach (var track in asset.GetOutputTracks())
+            if (track is TimelineActionSystem.Animation.AnimationTrack animationTrack)
+                return animationTrack;
+        return null;
+    }
+
+    private static bool HasAnimationTrack(TimelineAsset asset) =>
+        FindAnimationTrack(asset) != null;
 
     private void OnDestroy()
     {

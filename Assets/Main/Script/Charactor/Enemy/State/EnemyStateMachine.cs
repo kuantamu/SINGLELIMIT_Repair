@@ -148,6 +148,10 @@ public class EnemyStateMachine : MonoBehaviour
     {
         controller.CancelAttackAndPlayStrafe();
     }
+    public void WalkBlend(Vector2 moveInput)
+    {
+        controller.UpdateMovementAnimation(moveInput);
+    }
 
     public ExploreState ExploreState => exploreState;
     public StrafeState StrafeState => strafeState;

@@ -7,20 +7,20 @@ public class PlayerMovement : MonoBehaviour
     private Camera mainCam;
     private Vector3 moveForward;
 
-    [SerializeField,Tooltip("移動速度")]
+    [SerializeField, Tooltip("移動速度")]
     private float moveSpeed;
-    [SerializeField,Tooltip("停止率")]
+    [SerializeField, Tooltip("停止率")]
     private float stopRate = 0.9f;
-    [SerializeField,Tooltip("走行速度倍率")]
+    [SerializeField, Tooltip("走行速度倍率")]
     private float ranSpeedRate = 2.0f;
 
-    [SerializeField,Tooltip("回転時間率")]
+    [SerializeField, Tooltip("回転時間率")]
     private float turnTimeRate = 0.5f;
 
-    [SerializeField,Tooltip("空中力")]
+    [SerializeField, Tooltip("空中力")]
     private float AirForce = 5f;
 
-    [SerializeField,Tooltip("最大水平速度")]
+    [SerializeField, Tooltip("最大水平速度")]
     float maxHorizontalSpeed = 5f;
 
     private bool isRun;
@@ -32,16 +32,16 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float riseGravity = 25f;
     [SerializeField] private float fallGravity = 50f;
 
-    
+
 
     [SerializeField]
     private float atkHopPower = 300f;
 
-    [SerializeField] 
+    [SerializeField]
     private float jumpCooldown = 0.3f;
 
     [Header("Dodge")]
-    [SerializeField] 
+    [SerializeField]
     private float dodgeDistance = 4f;
 
     private Coroutine dodgeCoroutine;
@@ -129,7 +129,7 @@ public class PlayerMovement : MonoBehaviour
         ).normalized;
 
         moveForward = cameraForward * move.z
-                    + mainCam.transform.right * move.x; 
+                    + mainCam.transform.right * move.x;
 
         moveForward = moveForward.normalized;
 
@@ -155,7 +155,7 @@ public class PlayerMovement : MonoBehaviour
             new Vector3(1, 0, 1)
         ).normalized;
         moveForward = cameraForward * 1
-                    + mainCam.transform.right * 0; 
+                    + mainCam.transform.right * 0;
         moveForward = moveForward.normalized;
         Quaternion targetRotation = Quaternion.LookRotation(moveForward);
         transform.rotation = Quaternion.Slerp(
@@ -264,4 +264,43 @@ public class PlayerMovement : MonoBehaviour
         rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
         dodgeCoroutine = null;
     }
+
+    public void LockOnMove(Transform target, Vector3 input)
+    {
+        float AttackDistance = 3f; // 攻撃距離の閾値
+        Vector3 direction = (target.position - transform.position).normalized;
+        direction.y = 0f; // 水平方向のみを考慮
+        float MoveDis = (target.position - transform.position).magnitude; // 目標までの距離
+        // 目標に向かう
+        Vector3 LookVer = new Vector3(target.position.x, transform.position.y, target.position.z);
+
+        transform.LookAt(LookVer);
+        Debug.Log("MoveDis : " + MoveDis);
+        // 攻撃距離を考慮して移動距離を調整
+        if (AttackDistance < MoveDis)
+        {
+            MoveDis = AttackDistance;
+        }
+        else
+        {
+            MoveDis = 0f;
+        }
+        // 移動距離が負の値にならないようにする
+        if (MoveDis < 0f)
+        {
+            MoveDis = 0f;
+        }
+        // 攻撃距離よりも3以上離れている場合は、移動距離を0にする
+        if (AttackDistance + 3 < MoveDis)
+        {
+            MoveDis = 0f;
+        }
+
+        // 目標に向かって移動
+        rb.linearVelocity = new Vector3(
+            direction.x * MoveDis, 
+            rb.linearVelocity.y, 
+            direction.z * MoveDis);
+    }
+
 }

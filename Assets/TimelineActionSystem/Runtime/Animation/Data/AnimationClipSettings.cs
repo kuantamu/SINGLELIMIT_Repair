@@ -47,6 +47,13 @@ public sealed class AnimationClipSettings
     [Min(0.01f)]
     public float speed = 1f;
 
+    [Header("フレーム範囲")]
+    public int startFrame = 0;
+
+    public int endFrame = 0;
+
+    public bool autoEndFrame = true;
+
     [Header("終了後の処理")]
     public AnimationClipCompletionMode completionMode =
         AnimationClipCompletionMode.Hold;

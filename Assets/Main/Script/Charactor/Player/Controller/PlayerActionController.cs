@@ -20,6 +20,9 @@ public class PlayerActionController : MonoBehaviour
     [SerializeField] private TimelineActionPlayer actionPlayer;
 
     private PlayerMovement playerMove;
+
+    private TargetingSystem targetingSystem;
+
     private CharaGroundColDitection charaGround;
     private ActionEventReceiver eventReceiver;
 
@@ -57,6 +60,7 @@ public class PlayerActionController : MonoBehaviour
         playerMove = GetComponent<PlayerMovement>();
         charaGround = GetComponentInChildren<CharaGroundColDitection>();
         eventReceiver = GetComponentInChildren<ActionEventReceiver>();
+        targetingSystem = GetComponentInChildren<TargetingSystem>();
     }
     private void Start()
     {
@@ -177,7 +181,7 @@ public class PlayerActionController : MonoBehaviour
 
         if (input.AttackInput && CurrentState != PlayerActionState.Attack)
         {
-            StartAttack(1);
+            StartAttack(1, input.moveInput);
             return;
         }
 
@@ -200,7 +204,22 @@ public class PlayerActionController : MonoBehaviour
 
     private void HandleAttackInput(IInputProvider input)
     {
-        playerMove.MoveStop();
+        if(targetingSystem != null)
+        {
+            if (targetingSystem.CurrentTarget)
+            {
+                
+            }
+            else
+            {
+                playerMove.MoveStop();
+            }
+        }
+        else
+        {
+            playerMove.MoveStop();
+        }
+
         // 攻撃の先行入力は受付期間外でも保存する
         if (input.AttackInput)
         {
@@ -237,23 +256,23 @@ public class PlayerActionController : MonoBehaviour
                 return;
             }
 
-            // 移動キャンセル
-            if (input.moveInput != Vector3.zero)
-            {
-                CancelAttack();
+            // 移動キャンセルはなし
+            //if (input.moveInput != Vector3.zero)
+            //{
+            //    CancelAttack();
 
-                playerMove.Move(input.moveInput);
+            //    playerMove.Move(input.moveInput);
 
-                actionPlayer.ForcePlay(
-                    timelineGroup,
-                    moveActionId,
-                    1f,
-                    0.15f,
-                    true
-                );
+            //    actionPlayer.ForcePlay(
+            //        timelineGroup,
+            //        moveActionId,
+            //        1f,
+            //        0.15f,
+            //        true
+            //    );
 
-                return;
-            }
+            //    return;
+            //}
 
             // コンボ受付期間中に先行入力を消費
             if (HasBufferedAttack)
@@ -263,7 +282,7 @@ public class PlayerActionController : MonoBehaviour
                 if (nextStep <= attackActionIds.Length)
                 {
                     ClearAttackBuffer();
-                    StartAttack(nextStep);
+                    StartAttack(nextStep, input.moveInput);
                 }
             }
         }
@@ -271,7 +290,7 @@ public class PlayerActionController : MonoBehaviour
 
 
 
-    private void StartAttack(int step)
+    private void StartAttack(int step, Vector3 moveInput)
     {
         if (step < 1 || step > attackActionIds.Length)
             return;
@@ -293,6 +312,7 @@ public class PlayerActionController : MonoBehaviour
             0.15f,
             false
         );
+        playerMove.LockOnMove(targetingSystem.CurrentTarget.transform, moveInput);
     }
     private void CancelAttack()
     {
