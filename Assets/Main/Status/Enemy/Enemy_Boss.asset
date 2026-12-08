@@ -9,19 +9,19 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: de893bb200ff67d40bdfa799fc5c6d10, type: 3}
   m_Name: Enemy_Boss
   m_EditorClassIdentifier: Assembly-CSharp::EnemyStatusBase
   statusBase:
     HitState: 0
-    Faction: 0
-    MaxHP: 2000
-    CurrentHP: 2000
-    Attack: 20
-    CriticalRate: 0
+    Faction: 1
+    MaxHP: 100
+    CurrentHP: 100
+    Attack: 10
+    CriticalRate: 10
     CriticalMult: 2
     DefenseRate: 0
     SlashResistance: 0
     PierceResistance: 0
     StrikeResistance: 0
-  getMoney: 0
+  getMoney: 1

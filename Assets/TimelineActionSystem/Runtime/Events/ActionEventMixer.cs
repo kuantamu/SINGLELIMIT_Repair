@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.Playables;
 
 public sealed class ActionEventMixer : PlayableBehaviour
@@ -55,10 +55,14 @@ public sealed class ActionEventMixer : PlayableBehaviour
                     case ActionEventType.PlayVfx:
                         behaviour.spawnedEffect = receiver.PlayVfx(
                             behaviour.effectPrefab,
-                            behaviour.effectDuration,
+                            // クリップ連動停止が有効なら、寿命はMixerのクリップ終了判定に任せる。
+                            // effectDuration は Timeline 上の初期クリップ長としてのみ使う。
+                            (behaviour.stopWhenClipEnds || behaviour.remainAfterClipEnds)
+                                ? 0f : behaviour.effectDuration,
                             behaviour.positionOffset,
                             behaviour.rotationOffset,
-                            behaviour.scaleMultiplier);
+                            behaviour.scaleMultiplier,
+                            behaviour.effectSpeed);
                         break;
 
                     case ActionEventType.PlaySfx:
@@ -88,11 +92,19 @@ public sealed class ActionEventMixer : PlayableBehaviour
                 switch (behaviour.eventType)
                 {
                     case ActionEventType.PlayVfx:
-                        if (behaviour.stopWhenClipEnds)
+                        if (behaviour.remainAfterClipEnds)
+                        {
+                            receiver.ReleaseVfx(
+                                behaviour.spawnedEffect,
+                                behaviour.remainDuration,
+                                behaviour.fadeOutDuration);
+                            behaviour.spawnedEffect = null;
+                        }
+                        else if (behaviour.stopWhenClipEnds)
                         {
                             receiver.StopVfx(
-                                behaviour.spawnedEffect);
-
+                                behaviour.spawnedEffect,
+                                behaviour.fadeOutDuration);
                             behaviour.spawnedEffect = null;
                         }
                         break;

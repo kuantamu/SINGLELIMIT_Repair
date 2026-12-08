@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
@@ -22,9 +22,24 @@ public sealed class ActionEventClip : PlayableAsset
     [Min(0.01f)]
     public float effectDuration = 2f;
 
+    [Min(0.01f)]
+    [Tooltip("エフェクトの再生速度。1が通常速度です。")]
+    public float effectSpeed = 1f;
+
     public Vector3 positionOffset;
     public Vector3 rotationOffset;
     public Vector3 scaleMultiplier = Vector3.one;
+
+    [Tooltip("ONの場合、Timelineクリップ終了後も指定時間だけエフェクトを残します。")]
+    public bool remainAfterClipEnds = false;
+
+    [Min(0f)]
+    [Tooltip("クリップ終了後に残留させる時間(秒)。この時間の後にフェードアウトします。")]
+    public float remainDuration = 1f;
+
+    [Min(0f)]
+    [Tooltip("消えるときに透明になるまでの時間(秒)。0なら即時消去です。")]
+    public float fadeOutDuration = 0.5f;
 
     public bool stopWhenClipEnds = true;
 
@@ -57,10 +72,14 @@ public sealed class ActionEventClip : PlayableAsset
         behaviour.eventType = eventType;
         behaviour.effectPrefab = effectPrefab;
         behaviour.effectDuration = effectDuration;
+        behaviour.effectSpeed = effectSpeed;
         behaviour.positionOffset = positionOffset;
         behaviour.rotationOffset = rotationOffset;
         behaviour.scaleMultiplier = scaleMultiplier;
         behaviour.stopWhenClipEnds = stopWhenClipEnds;
+        behaviour.remainAfterClipEnds = remainAfterClipEnds;
+        behaviour.remainDuration = remainDuration;
+        behaviour.fadeOutDuration = fadeOutDuration;
         behaviour.audioClip = audioClip;
         behaviour.attackId = attackId;
         behaviour.attackHit = attackHit;
@@ -76,10 +95,14 @@ public sealed class ActionEventBehaviour : PlayableBehaviour
 
     public GameObject effectPrefab;
     public float effectDuration;
+    public float effectSpeed = 1f;
     public Vector3 positionOffset;
     public Vector3 rotationOffset;
     public Vector3 scaleMultiplier;
     public bool stopWhenClipEnds;
+    public bool remainAfterClipEnds;
+    public float remainDuration;
+    public float fadeOutDuration;
 
     public AudioClip audioClip;
     public string attackId;

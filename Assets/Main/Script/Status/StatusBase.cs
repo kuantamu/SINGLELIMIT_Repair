@@ -50,6 +50,9 @@ public struct StatusBase
     [SerializeField,Tooltip("–hŒä—¦(0`100)"),Range(0,100)]
     public float DefenseRate;
 
+    [SerializeField, Tooltip("“G‚È‚ç“¾‚ç‚ê‚é‚¨‹àƒvƒŒƒCƒ„[‚È‚ç‰Šú‚Ì‚¨‹à")]
+    public int Money;
+
     [SerializeField,Tooltip("aŒ‚‘Ï«")]
     public float SlashResistance;
     [SerializeField,Tooltip("ŠÑ’Ê‘Ï«")]

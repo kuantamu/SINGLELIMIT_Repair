@@ -1,10 +1,5 @@
-/// <summary>
-/// 敵AIの基礎クラス
-/// </summary>
+/// <summary>敵AIの更新入口。判断方法やFSMは派生クラスが定義する。</summary>
 public abstract class EnemyAIBase : EnemyFeatureBase
 {
-    /// <summary>
-    /// AIの更新処理
-    /// </summary>
     public abstract void Tick(float deltaTime);
 }

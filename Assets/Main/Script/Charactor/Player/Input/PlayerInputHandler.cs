@@ -1,6 +1,7 @@
 using UnityEngine;
 
-public class PlayerInputHandler : MonoBehaviour, IInputProvider
+/// <summary>現在の入力デバイスから1フレーム分の入力を取得する。</summary>
+public class PlayerInputHandler : PlayerFeatureBase, IInputProvider
 {
     public Vector3 moveInput { get; private set; }
     public bool DushInput { get; private set; }
@@ -11,9 +12,8 @@ public class PlayerInputHandler : MonoBehaviour, IInputProvider
     public bool JumpInput { get; private set; }
     public bool SpecialInput { get; private set; }
 
-
-
-    private void Update()
+    /// <summary>PlayerControllerから毎フレーム呼び出す。</summary>
+    public void CaptureInput()
     {
         moveInput = MoveInputs();
         DushInput = Input.GetKey(KeyCode.LeftShift);
@@ -23,7 +23,6 @@ public class PlayerInputHandler : MonoBehaviour, IInputProvider
         DodgeInput = GuardHold && moveInput != Vector3.zero;
         JumpInput = Input.GetKey(KeyCode.Space);
         SpecialInput = Input.GetKey(KeyCode.E);
-
     }
 
     private Vector3 MoveInputs()
@@ -33,7 +32,6 @@ public class PlayerInputHandler : MonoBehaviour, IInputProvider
         if (Input.GetKey(KeyCode.S)) vec.z -= 1;
         if (Input.GetKey(KeyCode.A)) vec.x -= 1;
         if (Input.GetKey(KeyCode.D)) vec.x += 1;
-        vec.Normalize();
-        return vec;
+        return vec.normalized;
     }
 }

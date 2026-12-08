@@ -1,47 +1,40 @@
 using UnityEngine;
 
-/// <summary>
-/// 敵の各機能が共通して持つ基礎クラス
-/// </summary>
+/// <summary>EnemyController が管理する機能コンポーネントの共通基底。</summary>
 public abstract class EnemyFeatureBase : MonoBehaviour
 {
     public EnemyController Controller { get; private set; }
+    public bool IsInitialized { get; private set; }
 
-    private bool initialized;
-
-    /// <summary>
-    /// EnemyControllerから初期化される
-    /// </summary>
     public void Initialize(EnemyController controller)
     {
-        if (initialized)
-            return;
-
         if (controller == null)
         {
-            Debug.LogError("EnemyControllerが設定されていません。", this);
+            Debug.LogError($"{GetType().Name}: EnemyController が null です。", this);
+            return;
+        }
+
+        if (IsInitialized)
+        {
+            if (Controller != controller)
+                Debug.LogError($"{GetType().Name}: 別の EnemyController で初期化されています。", this);
             return;
         }
 
         Controller = controller;
-        initialized = true;
-
+        IsInitialized = true;
         OnInitialize();
     }
 
-    /// <summary>
-    /// 派生クラス独自の初期化処理
-    /// </summary>
-    protected virtual void OnInitialize()
-    {
-    }
+    protected virtual void OnInitialize() { }
 
-    /// <summary>
-    /// 終了時の処理
-    /// </summary>
-    public virtual void Shutdown()
+    public void Shutdown()
     {
-        initialized = false;
+        if (!IsInitialized) return;
+        OnShutdown();
+        IsInitialized = false;
         Controller = null;
     }
+
+    protected virtual void OnShutdown() { }
 }

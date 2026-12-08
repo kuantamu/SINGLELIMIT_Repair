@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19fa83c5b7ae9864dba3a2b3b0b6a348, type: 3}
+  m_Name: Player
+  m_EditorClassIdentifier: Assembly-CSharp::CharactorStatusData
+  statusBase:
+    HitState: 0
+    Faction: 0
+    MaxHP: 100
+    CurrentHP: 100
+    Attack: 10
+    CriticalRate: 5
+    CriticalMult: 2
+    DefenseRate: 0
+    Money: 1000
+    SlashResistance: 0
+    PierceResistance: 0
+    StrikeResistance: 0

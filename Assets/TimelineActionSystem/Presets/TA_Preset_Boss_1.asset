@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b770b0b362d5104481d9f8bbde9e7ed, type: 3}
+  m_Name: TA_Preset_Boss_1
+  m_EditorClassIdentifier: Assembly-CSharp::TimelineActionPreset
+  presetName: Boss_1
+  entries:
+  - id: 0
+    actionName: Idel
+    timeline: {fileID: 11400000, guid: 7422ef5e74a8bef4b86195da8b3350ed, type: 2}
+    loopAnimation: 1
+    animationClip: {fileID: -2576967968662016515, guid: 56fd86b76fc74d24d83522069f5deb9b, type: 3}
+    defaultSpeed: 1
+    transitionDuration: 0.15
+  - id: 1
+    actionName: Run
+    timeline: {fileID: 11400000, guid: f93b76e57ed9d9d4c9ff45e2425041c3, type: 2}
+    loopAnimation: 0
+    animationClip: {fileID: 0}
+    defaultSpeed: 1
+    transitionDuration: 0.15
+  - id: 2
+    actionName: Death
+    timeline: {fileID: 11400000, guid: 382417ad262341c4094608619548c3e5, type: 2}
+    loopAnimation: 0
+    animationClip: {fileID: 0}
+    defaultSpeed: 1
+    transitionDuration: 0.15
+  - id: 3
+    actionName: Attack
+    timeline: {fileID: 11400000, guid: 6a97f05210912ed45965f1a012578739, type: 2}
+    loopAnimation: 0
+    animationClip: {fileID: 0}
+    defaultSpeed: 1
+    transitionDuration: 0.15
+  - id: 4
+    actionName: Attack2
+    timeline: {fileID: 11400000, guid: 13f79cc2751e93c499586e26b1c68582, type: 2}
+    loopAnimation: 0
+    animationClip: {fileID: 0}
+    defaultSpeed: 1
+    transitionDuration: 0.15

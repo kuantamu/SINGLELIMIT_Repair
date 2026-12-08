@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Animations;
@@ -98,6 +98,36 @@ public sealed class TimelineActionPlayer : MonoBehaviour
     // --------------------------------------------------
     // 公開 API
     // --------------------------------------------------
+
+    /// <summary>武器などから渡されたPresetを実行時に登録する。</summary>
+    public bool RegisterPreset(TimelineActionPreset preset)
+    {
+        if (preset == null)
+        {
+            Debug.LogWarning("登録するTimelineActionPresetがnullです。", this);
+            return false;
+        }
+
+        foreach (TimelineActionPreset registered in presets)
+        {
+            if (registered == null)
+                continue;
+
+            if (registered == preset)
+                return true;
+
+            if (string.Equals(registered.PresetName, preset.PresetName, StringComparison.Ordinal))
+            {
+                Debug.LogError(
+                    $"同じPresetName '{preset.PresetName}' の別アセットが既に登録されています。PresetNameは一意にしてください。",
+                    this);
+                return false;
+            }
+        }
+
+        presets.Add(preset);
+        return true;
+    }
 
     public bool Play(
         string presetName,
@@ -503,7 +533,7 @@ public sealed class TimelineActionPlayer : MonoBehaviour
         eventPlaying = true;
     }
 
-    private void StopEventTimeline(bool stopVfx = true)
+    private void StopEventTimeline(bool stopVfx = false)
     {
         if (eventDirector != null)
             eventDirector.Stop();
@@ -515,6 +545,8 @@ public sealed class TimelineActionPlayer : MonoBehaviour
         {
             eventReceiver.ResetAllAttackWindows();
 
+            // Timeline の切り替え・終了では VFX を破棄しない。
+            // VFX は ActionEventReceiver 側で個別の寿命を管理する。
             if (stopVfx)
                 eventReceiver.StopAllVfx();
         }

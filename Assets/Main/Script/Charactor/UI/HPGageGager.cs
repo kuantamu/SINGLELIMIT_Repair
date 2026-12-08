@@ -14,8 +14,8 @@ public class HPGageGager : MonoBehaviour
 
     private void Update()
     {
-        currentHP = charactorStatus.GetStatusBase().CurrentHP;
-        maxHP = charactorStatus.GetStatusBase().MaxHP;
+        currentHP = charactorStatus.GetStatus().CurrentHP;
+        maxHP = charactorStatus.GetStatus().MaxHP;
         slider.value = currentHP / maxHP;
     }
 

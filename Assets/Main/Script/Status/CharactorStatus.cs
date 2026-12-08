@@ -8,12 +8,11 @@ using UnityEngine;
 [RequireComponent(typeof(DamagePopupGenerator))]
 public class CharactorStatus : MonoBehaviour
 {
-    [SerializeField] private StatusBase statusBase;
+    [SerializeField]
+    private StatusBase status;
 
     [SerializeField]
-    private PlayerStatusBase playerStatusBase;
-    [SerializeField]
-    private EnemyStatusBase enemyStatusBase;
+    private CharactorStatusData statusBase;
 
     [Header("攻撃が当たったとき、相手に付与するバフ・デバフ")]
     [SerializeField] private List<BuffGrant> onHitBuffs = new List<BuffGrant>();
@@ -42,15 +41,9 @@ public class CharactorStatus : MonoBehaviour
 
     private void Awake()
     {
-        if (playerStatusBase != null)
-        {
-            statusBase = playerStatusBase.GetStatusBase();
-        }
-        if (enemyStatusBase != null)
-        {
-            statusBase = enemyStatusBase.GetStatusBase();
-        }
-        statusBase.CurrentHP = statusBase.MaxHP;
+        //ステータスの初期化
+        status = statusBase.GetBaseStatus();
+        status.CurrentHP = status.MaxHP;
     }
 
     private void Update()
@@ -60,9 +53,9 @@ public class CharactorStatus : MonoBehaviour
     }
     #region ステータス取得
 
-    public StatusBase GetStatusBase()
+    public StatusBase GetStatus()
     {
-        return statusBase;
+        return status;
     }
 
 
@@ -162,7 +155,7 @@ public class CharactorStatus : MonoBehaviour
     /// <summary>攻撃力を増減する。バフ解除時は逆の値を渡して元に戻す</summary>
     public void AddAttackModifier(float delta)
     {
-        statusBase.Attack += delta;
+        status.Attack += delta;
     }
 
     // ============================================================
@@ -183,9 +176,9 @@ public class CharactorStatus : MonoBehaviour
     {
         DamageInfo damage = new DamageInfo()
         {
-            AttackPower = statusBase.Attack,
-            IsCritical = Random.Range(0.0f, 100.0f) < statusBase.CriticalRate,
-            CriticalMultiplier = statusBase.CriticalMult
+            AttackPower = status.Attack,
+            IsCritical = Random.Range(0.0f, 100.0f) < status.CriticalRate,
+            CriticalMultiplier = status.CriticalMult
         };
         targetStatus.TakeDamage(damage);
 
@@ -200,31 +193,45 @@ public class CharactorStatus : MonoBehaviour
     /// <summary>ダメージをそのまま受ける(毒など、無敵や急所の影響を受けないダメージ用)</summary>
     public void AddDamage(int damage)
     {
-        statusBase.CurrentHP -= damage;
+        status.CurrentHP -= damage;
         Popup.Damage(damage);
-        if (statusBase.CurrentHP <= 0)
+        if (status.CurrentHP <= 0)
         {
-            statusBase.HitState = HitState.Dead;
+            status.HitState = HitState.Dead;
         }
     }
 
     /// <summary>攻撃によるダメージを受ける(無敵・急所を考慮)</summary>
     public void TakeDamage(DamageInfo damage)
     {
-        if (statusBase.HitState == HitState.Invincible)
+        if (status.HitState == HitState.Invincible)
         {
             Popup.Damage(0);
             return;
         }
         float Critical = damage.IsCritical ? damage.CriticalMultiplier : 1;
-        float dam = (damage.AttackPower - damage.AttackPower * (0.01f * statusBase.DefenseRate)) * Critical;
-        statusBase.CurrentHP -= dam;
+        float dam = (damage.AttackPower - damage.AttackPower * (0.01f * status.DefenseRate)) * Critical;
+        status.CurrentHP -= dam;
         Popup.Damage((int)dam);
-        Debug.Log(statusBase.CurrentHP + "/" + statusBase.MaxHP + "Critical:" + damage.IsCritical);
-        if (statusBase.CurrentHP <= 0)
+        Debug.Log(status.CurrentHP + "/" + status.MaxHP + "Critical:" + damage.IsCritical);
+        if (status.CurrentHP <= 0)
         {
-            statusBase.HitState = HitState.Dead;
+            status.HitState = HitState.Dead;
         }
     }
+    #endregion
+
+    #region
+    /// <summary>お金を増減する。マイナス値で減らす</summary>
+
+    public int GetMoney()
+    {
+        return status.Money;
+    }
+    public void AddMoney(int amount)
+    {
+        status.Money += amount;
+    }
+
     #endregion
 }

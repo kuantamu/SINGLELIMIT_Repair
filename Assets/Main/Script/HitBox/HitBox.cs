@@ -248,7 +248,7 @@ public class HitBox : MonoBehaviour
         {
             if (isEnter)
                 Log($"「{target.name}」は陣営の条件に合わない(Target Type={targetType}, " +
-                    $"攻撃者 Is Enemy={(owner != null ? owner.GetStatusBase().Faction.ToString() : "なし")}, 相手 Is Enemy={target.GetStatusBase().Faction})");
+                    $"攻撃者 Is Enemy={(owner != null ? owner.GetStatus().Faction.ToString() : "なし")}, 相手 Is Enemy={target.GetStatus().Faction})");
             return;
         }
 
@@ -280,7 +280,7 @@ public class HitBox : MonoBehaviour
     {
         if (targetType == HitTargetType.Everyone || owner == null) return true;
 
-        bool sameTeam = target.GetStatusBase().Faction == owner.GetStatusBase().Faction;
+        bool sameTeam = target.GetStatus().Faction == owner.GetStatus().Faction;
         return targetType == HitTargetType.SameTeam ? sameTeam : !sameTeam;
     }
 
@@ -289,7 +289,7 @@ public class HitBox : MonoBehaviour
     {
         if (damageSource == DamageSource.OwnerAttack && owner != null)
         {
-            StatusBase s = owner.GetStatusBase();
+            StatusBase s = owner.GetStatus();
             return new DamageInfo
             {
                 AttackPower = s.Attack * damageValue,

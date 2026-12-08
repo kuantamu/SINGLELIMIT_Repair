@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -21,6 +21,7 @@ public sealed class ActionEventReceiver : MonoBehaviour
     // 攻撃IDごとの有効数(同じIDが重なっても、全部終わるまで有効扱い)
     private readonly Dictionary<string, int> attackCounts = new();
     private readonly HashSet<GameObject> activeVfx = new();
+    private readonly Dictionary<GameObject, Coroutine> vfxRoutines = new();
 
     // 今有効な攻撃判定 Box
     private readonly List<AttackBox> activeBoxes = new();
@@ -100,7 +101,8 @@ public sealed class ActionEventReceiver : MonoBehaviour
         float duration,
         Vector3 positionOffset,
         Vector3 rotationOffset,
-        Vector3 scaleMultiplier)
+        Vector3 scaleMultiplier,
+        float playbackSpeed = 1f)
     {
         if (prefab == null)
             return null;
@@ -122,12 +124,17 @@ public sealed class ActionEventReceiver : MonoBehaviour
             instance.transform.localScale,
             scaleMultiplier);
 
+        // ParticleSystem の再生速度を階層内すべてに適用する。
+        // Prefab 側の初期設定は変更せず、生成したインスタンスだけを変更する。
+        SetVfxPlaybackSpeed(instance, playbackSpeed);
+
         activeVfx.Add(instance);
 
         if (Application.isPlaying)
         {
-            StartCoroutine(
-                DestroyVfxAfter(instance, Mathf.Max(0.01f, duration)));
+            // duration が 0 以下なら、Timeline のクリップ終了通知で停止する。
+            if (duration > 0f)
+                vfxRoutines[instance] = StartCoroutine(DestroyVfxAfter(instance, duration));
         }
         else
         {
@@ -139,24 +146,107 @@ public sealed class ActionEventReceiver : MonoBehaviour
 
     }
 
+    private static void SetVfxPlaybackSpeed(GameObject instance, float speed)
+    {
+        if (instance == null)
+            return;
+
+        speed = Mathf.Max(0.01f, speed);
+
+        ParticleSystem[] particles =
+            instance.GetComponentsInChildren<ParticleSystem>(true);
+
+        foreach (ParticleSystem particle in particles)
+        {
+            var main = particle.main;
+            main.simulationSpeed = speed;
+        }
+    }
+
     private IEnumerator DestroyVfxAfter(
         GameObject instance,
         float duration)
     {
         yield return new WaitForSeconds(duration);
-
-        if (instance != null)
-            StopVfx(instance);
+        DestroyVfxImmediately(instance);
     }
 
+    /// <summary>Timelineクリップ終了時に呼び出す。指定時間残留した後、フェードして破棄する。</summary>
+    public void ReleaseVfx(GameObject instance, float remainDuration, float fadeDuration)
+    {
+        if (instance == null || !Application.isPlaying)
+        {
+            StopVfx(instance, 0f);
+            return;
+        }
 
-    public void StopVfx(GameObject instance)
+        CancelVfxRoutine(instance);
+        vfxRoutines[instance] = StartCoroutine(
+            ReleaseVfxRoutine(instance, Mathf.Max(0f, remainDuration), Mathf.Max(0f, fadeDuration)));
+    }
+
+    private IEnumerator ReleaseVfxRoutine(GameObject instance, float remainDuration, float fadeDuration)
+    {
+        if (remainDuration > 0f)
+            yield return new WaitForSeconds(remainDuration);
+
+        if (instance == null)
+            yield break;
+
+        if (fadeDuration > 0f)
+        {
+            VfxFadeController fade = instance.GetComponent<VfxFadeController>();
+            if (fade == null)
+                fade = instance.AddComponent<VfxFadeController>();
+
+            fade.BeginFade(fadeDuration);
+            while (instance != null && !fade.IsComplete)
+                yield return null;
+        }
+
+        if (instance != null)
+            DestroyVfxImmediately(instance);
+    }
+
+    public void StopVfx(GameObject instance, float fadeDuration = 0f)
     {
         if (instance == null)
             return;
 
-        activeVfx.Remove(instance);
+        if (!Application.isPlaying)
+        {
+            DestroyVfxImmediately(instance);
+            return;
+        }
 
+        CancelVfxRoutine(instance);
+        if (fadeDuration <= 0f)
+        {
+            DestroyVfxImmediately(instance);
+            return;
+        }
+
+        vfxRoutines[instance] = StartCoroutine(
+            ReleaseVfxRoutine(instance, 0f, fadeDuration));
+    }
+
+    private void CancelVfxRoutine(GameObject instance)
+    {
+        if (vfxRoutines.TryGetValue(instance, out Coroutine routine))
+        {
+            if (routine != null)
+                StopCoroutine(routine);
+            vfxRoutines.Remove(instance);
+        }
+    }
+
+    private void DestroyVfxImmediately(GameObject instance)
+    {
+        if (instance == null)
+            return;
+
+        CancelVfxRoutine(instance);
+        activeVfx.Remove(instance);
         if (Application.isPlaying)
             Destroy(instance);
         else
@@ -167,17 +257,19 @@ public sealed class ActionEventReceiver : MonoBehaviour
     {
         foreach (GameObject instance in activeVfx)
         {
-            if (instance == null)
-                continue;
-
-            if (Application.isPlaying)
-                Destroy(instance);
-            else
-                DestroyImmediate(instance);
+            if (instance != null)
+            {
+                if (Application.isPlaying)
+                    Destroy(instance);
+                else
+                    DestroyImmediate(instance);
+            }
         }
 
         activeVfx.Clear();
+        vfxRoutines.Clear();
     }
+
 
 
     public void PlaySfx(AudioClip clip)
@@ -364,9 +456,9 @@ public sealed class ActionEventReceiver : MonoBehaviour
 
     public void ResetAllAttackWindows()
     {
+        // 攻撃判定とコンボ受付だけをリセットする。
+        // VFX は Timeline をまたいで残留できるよう、ここでは停止しない。
         StopAllAttackBoxes();
-        StopAllVfx();
-
         SetComboWindow(false);
     }
 

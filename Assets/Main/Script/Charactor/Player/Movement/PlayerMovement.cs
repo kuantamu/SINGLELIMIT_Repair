@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class PlayerMovement : MonoBehaviour
+public class PlayerMovement : PlayerMoveBase
 {
     private Rigidbody rb;
     private Camera mainCam;
@@ -24,6 +24,7 @@ public class PlayerMovement : MonoBehaviour
     float maxHorizontalSpeed = 5f;
 
     private bool isRun;
+    private CharaGroundColDitection groundDetection;
 
     [Header("Jump")]
     [SerializeField] private float jumpSpeed = 9f;
@@ -47,22 +48,35 @@ public class PlayerMovement : MonoBehaviour
     private Coroutine dodgeCoroutine;
 
 
-    void Start()
+    protected override void OnInitialize()
     {
         mainCam = Camera.main;
-        rb = this.gameObject.GetComponent<Rigidbody>();
+        rb = GetComponent<Rigidbody>();
+        if (rb == null)
+        {
+            Debug.LogError("PlayerMovementにはRigidbodyが必要です。", this);
+            enabled = false;
+            return;
+        }
         rb.constraints = RigidbodyConstraints.FreezeRotation;
+        groundDetection = GetComponentInChildren<CharaGroundColDitection>();
+    }
+
+    private void FixedUpdate()
+    {
+        if (groundDetection != null && !groundDetection.GetGround())
+            ApplyGravity();
     }
 
     public void Move(Vector3 move)//地上移動処理
     {
         Vector3 cameraForward = Vector3.Scale(
-            mainCam.transform.forward,
+            (mainCam != null ? mainCam.transform.forward : Vector3.forward),
             new Vector3(1, 0, 1)
         ).normalized;
 
         moveForward = (cameraForward * move.z
-                    + mainCam.transform.right * move.x).normalized;
+                    + (mainCam != null ? mainCam.transform.right : Vector3.right) * move.x).normalized;
 
         float speed = moveSpeed;
 
@@ -90,12 +104,12 @@ public class PlayerMovement : MonoBehaviour
     public void AirMove(Vector3 move)//空中移動処理
     {
         Vector3 cameraForward = Vector3.Scale(
-            mainCam.transform.forward,
+            (mainCam != null ? mainCam.transform.forward : Vector3.forward),
             new Vector3(1, 0, 1)
         ).normalized;
 
         moveForward = cameraForward * move.z
-                    + mainCam.transform.right * move.x;
+                    + (mainCam != null ? mainCam.transform.right : Vector3.right) * move.x;
 
         moveForward = moveForward.normalized;
 
@@ -124,12 +138,12 @@ public class PlayerMovement : MonoBehaviour
     private void Rotation(Vector3 move) //回転処理
     {
         Vector3 cameraForward = Vector3.Scale(
-            mainCam.transform.forward,
+            (mainCam != null ? mainCam.transform.forward : Vector3.forward),
             new Vector3(1, 0, 1)
         ).normalized;
 
         moveForward = cameraForward * move.z
-                    + mainCam.transform.right * move.x;
+                    + (mainCam != null ? mainCam.transform.right : Vector3.right) * move.x;
 
         moveForward = moveForward.normalized;
 
@@ -151,11 +165,11 @@ public class PlayerMovement : MonoBehaviour
     public void RotationCameraFoward()
     {
         Vector3 cameraForward = Vector3.Scale(
-            mainCam.transform.forward,
+            (mainCam != null ? mainCam.transform.forward : Vector3.forward),
             new Vector3(1, 0, 1)
         ).normalized;
         moveForward = cameraForward * 1
-                    + mainCam.transform.right * 0;
+                    + (mainCam != null ? mainCam.transform.right : Vector3.right) * 0;
         moveForward = moveForward.normalized;
         Quaternion targetRotation = Quaternion.LookRotation(moveForward);
         transform.rotation = Quaternion.Slerp(

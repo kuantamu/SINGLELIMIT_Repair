@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using UnityEditor;
 using UnityEngine;
 
@@ -23,10 +23,14 @@ public sealed class ActionEventClipEditor : Editor
     // VFX
     private SerializedProperty effectPrefab;
     private SerializedProperty effectDuration;
+    private SerializedProperty effectSpeed;
     private SerializedProperty positionOffset;
     private SerializedProperty rotationOffset;
     private SerializedProperty scaleMultiplier;
     private SerializedProperty stopWhenClipEnds;
+    private SerializedProperty remainAfterClipEnds;
+    private SerializedProperty remainDuration;
+    private SerializedProperty fadeOutDuration;
 
     // SFX
     private SerializedProperty audioClip;
@@ -44,10 +48,14 @@ public sealed class ActionEventClipEditor : Editor
 
         effectPrefab = serializedObject.FindProperty("effectPrefab");
         effectDuration = serializedObject.FindProperty("effectDuration");
+        effectSpeed = serializedObject.FindProperty("effectSpeed");
         positionOffset = serializedObject.FindProperty("positionOffset");
         rotationOffset = serializedObject.FindProperty("rotationOffset");
         scaleMultiplier = serializedObject.FindProperty("scaleMultiplier");
         stopWhenClipEnds = serializedObject.FindProperty("stopWhenClipEnds");
+        remainAfterClipEnds = serializedObject.FindProperty("remainAfterClipEnds");
+        remainDuration = serializedObject.FindProperty("remainDuration");
+        fadeOutDuration = serializedObject.FindProperty("fadeOutDuration");
 
         audioClip = serializedObject.FindProperty("audioClip");
 
@@ -70,11 +78,25 @@ public sealed class ActionEventClipEditor : Editor
         {
             case ActionEventType.PlayVfx:
                 EditorGUILayout.PropertyField(effectPrefab);
-                EditorGUILayout.PropertyField(effectDuration);
+                EditorGUILayout.PropertyField(effectDuration, new GUIContent(
+                    "初期クリップ長",
+                    "Timelineに追加したときの初期クリップ長です。"));
+                EditorGUILayout.PropertyField(effectSpeed, new GUIContent(
+                    "再生速度",
+                    "ParticleSystemの再生速度。1が通常速度です。"));
                 EditorGUILayout.PropertyField(positionOffset);
                 EditorGUILayout.PropertyField(rotationOffset);
                 EditorGUILayout.PropertyField(scaleMultiplier);
-                EditorGUILayout.PropertyField(stopWhenClipEnds);
+                EditorGUILayout.PropertyField(stopWhenClipEnds, new GUIContent(
+                    "クリップ終了時に停止",
+                    "OFFの場合、effectDurationで指定した時間だけ再生します。"));
+                EditorGUILayout.PropertyField(remainAfterClipEnds, new GUIContent(
+                    "クリップ終了後も残留",
+                    "ONの場合、クリップ終了後も残留時間だけ表示し、その後フェードします。"));
+                if (remainAfterClipEnds.boolValue)
+                    EditorGUILayout.PropertyField(remainDuration, new GUIContent("残留時間(秒)"));
+                EditorGUILayout.PropertyField(fadeOutDuration, new GUIContent(
+                    "フェードアウト時間(秒)", "0なら即時消去します。"));
                 break;
 
             case ActionEventType.PlaySfx:

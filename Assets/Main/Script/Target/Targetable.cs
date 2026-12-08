@@ -22,11 +22,11 @@ public class Targetable : MonoBehaviour
 
     public bool IsAlive =>
         status != null &&
-        status.GetStatusBase().HitState != HitState.Dead &&
-        status.GetStatusBase().CurrentHP > 0;
+        status.GetStatus().HitState != HitState.Dead &&
+        status.GetStatus().CurrentHP > 0;
 
     public Faction IsEnemy =>
-        status.GetStatusBase().Faction;
+        status.GetStatus().Faction;
 
     private void Awake()
     {

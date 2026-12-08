@@ -1,185 +1,156 @@
-using System;
 using UnityEngine;
-using UnityEngine.Windows;
 
 public enum PlayerActionState
 {
-    Locomotion, // 通常移動
-    Guard,      // ガード
-    Dodge,      // 回避
-    Attack,     // 攻撃
-    Charge,     // チャージ
-    SpecialAttack,    // 特殊行動
+    Locomotion,
+    Guard,
+    Dodge,
+    Attack,
+    SpecialAttack,
 }
 
-[RequireComponent(typeof(PlayerMovement))]
-public class PlayerActionController : MonoBehaviour
+/// <summary>入力に応じたPlayerの行動判断、攻撃コンボ、キャンセルを管理する。</summary>
+public sealed class PlayerActionController : PlayerActionBase
 {
-    #region 変数倉庫
     [Header("References")]
     [SerializeField] private TimelineActionPlayer actionPlayer;
 
+    [Header("Attack Input Buffer")]
+    [SerializeField, Min(0f)] private float attackBufferDuration = 0.2f;
+
     private PlayerMovement playerMove;
-
+    private PlayerWeaponSystem weaponSystem;
+    private WeaponActionSet actionSet;
     private TargetingSystem targetingSystem;
-
     private CharaGroundColDitection charaGround;
     private ActionEventReceiver eventReceiver;
 
-    [Header("Timeline Action IDs")]
-    [SerializeField] private string timelineGroup = "Player_1";
-    [SerializeField] private int idleActionId = 0;
-    [SerializeField] private int moveActionId = 1;
-    [SerializeField] private int guardActionId = 3;
-    [SerializeField] private int dodgeActionId = 4;
-    [SerializeField] private int[] attackActionIds = { 2, 5, 6 };
-    [SerializeField] private int specialActionId = 7;
-
-    public PlayerActionState CurrentState { get; private set; }
-        = PlayerActionState.Locomotion;
+    public PlayerActionState CurrentState { get; private set; } = PlayerActionState.Locomotion;
 
     private int attackStep;
     private bool comboWindowOpen;
-    private bool dodgeCancelOpen;
     private string expectedPresetName;
     private int expectedActionId = -1;
-
-    [Header("Attack Input Buffer")]
-    [SerializeField, Min(0f)]
-    private float attackBufferDuration = 0.2f;
     private float attackBufferExpireTime = -1f;
-    private bool HasBufferedAttack =>
-        attackBufferExpireTime >= Time.time;
+    private bool HasBufferedAttack => attackBufferExpireTime >= Time.time;
 
-    #endregion
-
-
-    #region Unity Lifecycle
-    private void Awake()
+    protected override void OnInitialize()
     {
-        playerMove = GetComponent<PlayerMovement>();
+        playerMove = Controller.GetFeature<PlayerMovement>();
+        weaponSystem = Controller.GetFeature<PlayerWeaponSystem>();
+        actionSet = weaponSystem != null ? weaponSystem.CurrentActionSet : null;
+
+        if (actionPlayer == null)
+            actionPlayer = GetComponent<TimelineActionPlayer>();
+        if (actionPlayer == null)
+            actionPlayer = GetComponentInChildren<TimelineActionPlayer>();
+
         charaGround = GetComponentInChildren<CharaGroundColDitection>();
         eventReceiver = GetComponentInChildren<ActionEventReceiver>();
         targetingSystem = GetComponentInChildren<TargetingSystem>();
-    }
-    private void Start()
-    {
-        actionPlayer.Play(timelineGroup, idleActionId);
-        
-    }
-    // TimelineActionPlayerのイベントを購読する
-    private void OnEnable()
-    {
-        actionPlayer.PlaybackEnded += OnPlaybackEnded;
 
+        if (playerMove == null)
+            Debug.LogError("PlayerMovementがPlayerControllerに登録されていません。", this);
+        if (actionPlayer == null)
+            Debug.LogError("TimelineActionPlayerが見つかりません。", this);
+        if (charaGround == null)
+            Debug.LogError("CharaGroundColDitectionが見つかりません。", this);
+        if (actionSet == null)
+            Debug.LogError("開始武器またはWeaponActionSetが設定されていません。", this);
+
+        if (actionPlayer != null)
+            actionPlayer.PlaybackEnded += OnPlaybackEnded;
         if (eventReceiver != null)
             eventReceiver.ComboWindowChanged += OnComboWindowChanged;
+        if (weaponSystem != null)
+            weaponSystem.WeaponChanged += OnWeaponChanged;
+
+        PlayLocomotionIdle();
     }
 
-    // TimelineActionPlayerのイベント購読を解除する
-    private void OnDisable()
+    protected override void OnShutdown()
     {
-        actionPlayer.PlaybackEnded -= OnPlaybackEnded;
-
+        if (actionPlayer != null)
+            actionPlayer.PlaybackEnded -= OnPlaybackEnded;
         if (eventReceiver != null)
             eventReceiver.ComboWindowChanged -= OnComboWindowChanged;
+        if (weaponSystem != null)
+            weaponSystem.WeaponChanged -= OnWeaponChanged;
+    }
+
+    private void OnWeaponChanged(WeaponActionSet newActionSet)
+    {
+        actionSet = newActionSet;
+        ResetActionState();
+        PlayLocomotionIdle();
     }
 
     private void OnComboWindowChanged(bool open)
     {
-        comboWindowOpen =
-            CurrentState == PlayerActionState.Attack && open;
-        //Debug.Log($"OnComboWindowChanged: {comboWindowOpen}");
+        comboWindowOpen = CurrentState == PlayerActionState.Attack && open;
     }
 
-    // TimelineActionPlayerの再生を終了する
-    private void OnPlaybackEnded(
-        string presetName, 
-        TimelineActionPreset.Entry entry)
+    private void OnPlaybackEnded(string presetName, TimelineActionPreset.Entry entry)
     {
-        //Debug.Log($"OnPlaybackEnded: {presetName}, {entry.id}");
-        if (presetName != expectedPresetName ||
-    entry.id != expectedActionId)
-        {
+        if (entry == null || presetName != expectedPresetName || entry.id != expectedActionId)
             return;
-        }
 
         if (CurrentState == PlayerActionState.Attack ||
             CurrentState == PlayerActionState.Dodge ||
             CurrentState == PlayerActionState.SpecialAttack)
         {
-            CurrentState = PlayerActionState.Locomotion;
-
-            comboWindowOpen = false;
-            dodgeCancelOpen = false;
-            attackStep = 0;
-
-            ClearAttackBuffer();
+            ResetActionState();
         }
     }
-    #endregion
+
+    /// <summary>PlayerControllerから毎フレーム呼び出す。</summary>
     public void HandleInput(IInputProvider input)
     {
-        bool grounded = charaGround.GetGround();
+        if (input == null || actionSet == null || playerMove == null || actionPlayer == null)
+            return;
 
-        if(grounded == false)
+        bool grounded = charaGround == null || charaGround.GetGround();
+        if (!grounded)
         {
             playerMove.AirMove(input.moveInput);
             return;
         }
 
-        //Debug.Log($"HandleInput: {CurrentState}");
-
-        // 攻撃中は攻撃専用の処理だけ行う
         if (CurrentState == PlayerActionState.Attack)
         {
             HandleAttackInput(input);
             return;
         }
-        if(CurrentState == PlayerActionState.SpecialAttack)
-        {
-            return;
-        }
 
-        if (input.SpecialInput &&
-        CurrentState != PlayerActionState.SpecialAttack)
+        if (CurrentState == PlayerActionState.SpecialAttack || CurrentState == PlayerActionState.Dodge)
+            return;
+
+        if (input.SpecialInput && actionSet.SpecialActionId >= 0)
         {
             StartSpecialAttack();
             return;
         }
 
-        // 回避中も通常移動を実行しない
-        if (CurrentState == PlayerActionState.Dodge)
-        {
-            return;
-        }
-
-        if (input.DodgeInput)
+        if (input.DodgeInput && actionSet.DodgeActionId >= 0)
         {
             StartDodge(input.moveInput);
             return;
         }
 
-        if (input.GuardHold)
+        if (input.GuardHold && actionSet.GuardActionId >= 0)
         {
             if (CurrentState != PlayerActionState.Guard)
             {
                 CurrentState = PlayerActionState.Guard;
-                actionPlayer.Play(timelineGroup, guardActionId);
+                actionPlayer.Play(actionSet.PresetName, actionSet.GuardActionId);
             }
-
             return;
         }
 
         if (CurrentState == PlayerActionState.Guard)
             CurrentState = PlayerActionState.Locomotion;
 
-        if(input.SpecialInput)
-        {
-            actionPlayer.ForcePlay(timelineGroup, specialActionId, 1f, 0.15f, false);
-        }
-
-        if (input.AttackInput && CurrentState != PlayerActionState.Attack)
+        if (input.AttackInput)
         {
             StartAttack(1, input.moveInput);
             return;
@@ -187,185 +158,138 @@ public class PlayerActionController : MonoBehaviour
 
         if (input.DushInput)
             playerMove.CanDush();
+
         playerMove.Move(input.moveInput);
 
-        if (input.moveInput != Vector3.zero)
-        {
-            actionPlayer.Play(timelineGroup, moveActionId);
-        }
+        if (input.moveInput.sqrMagnitude > 0.0001f)
+            actionPlayer.Play(actionSet.PresetName, actionSet.MoveActionId);
         else
         {
             playerMove.DushEnd();
-            actionPlayer.Play(timelineGroup, idleActionId);
+            actionPlayer.Play(actionSet.PresetName, actionSet.IdleActionId);
         }
     }
-
-    #region 攻撃中の入力処理
 
     private void HandleAttackInput(IInputProvider input)
     {
-        if(targetingSystem != null)
-        {
-            if (targetingSystem.CurrentTarget)
-            {
-                
-            }
-            else
-            {
-                playerMove.MoveStop();
-            }
-        }
-        else
-        {
+        if (targetingSystem == null || targetingSystem.CurrentTarget == null)
             playerMove.MoveStop();
-        }
 
-        // 攻撃の先行入力は受付期間外でも保存する
         if (input.AttackInput)
-        {
-            
             BufferAttackInput();
-        }
-            
-        // ここから下のキャンセル行動は
-        // コンボ受付期間中だけ許可する
-        if (comboWindowOpen)
+
+        if (!comboWindowOpen)
+            return;
+
+        if (input.DodgeInput && actionSet.DodgeActionId >= 0)
         {
-            // 回避キャンセル
-            if (input.DodgeInput)
+            CancelAttack();
+            StartDodge(input.moveInput);
+            return;
+        }
+
+        if (input.GuardHold && actionSet.GuardActionId >= 0)
+        {
+            CancelAttack();
+            CurrentState = PlayerActionState.Guard;
+            actionPlayer.ForcePlay(actionSet.PresetName, actionSet.GuardActionId, 1f, 0.15f, true);
+            return;
+        }
+
+        if (HasBufferedAttack)
+        {
+            int nextStep = attackStep + 1;
+            if (nextStep <= actionSet.AttackActionIds.Count)
             {
-                CancelAttack();
-                StartDodge(input.moveInput);
-                return;
-            }
-
-            // ガードキャンセル
-            if (input.GuardHold)
-            {
-                CancelAttack();
-
-                CurrentState = PlayerActionState.Guard;
-                actionPlayer.ForcePlay(
-                    timelineGroup,
-                    guardActionId,
-                    1f,
-                    0.15f,
-                    true
-                );
-
-                return;
-            }
-
-            // 移動キャンセルはなし
-            //if (input.moveInput != Vector3.zero)
-            //{
-            //    CancelAttack();
-
-            //    playerMove.Move(input.moveInput);
-
-            //    actionPlayer.ForcePlay(
-            //        timelineGroup,
-            //        moveActionId,
-            //        1f,
-            //        0.15f,
-            //        true
-            //    );
-
-            //    return;
-            //}
-
-            // コンボ受付期間中に先行入力を消費
-            if (HasBufferedAttack)
-            {
-                int nextStep = attackStep + 1;
-
-                if (nextStep <= attackActionIds.Length)
-                {
-                    ClearAttackBuffer();
-                    StartAttack(nextStep, input.moveInput);
-                }
+                ClearAttackBuffer();
+                StartAttack(nextStep, input.moveInput);
             }
         }
     }
-
-
 
     private void StartAttack(int step, Vector3 moveInput)
     {
-        if (step < 1 || step > attackActionIds.Length)
+        int actionId = actionSet != null ? actionSet.GetAttackActionId(step) : -1;
+        if (actionId < 0)
             return;
-        
+
         CurrentState = PlayerActionState.Attack;
         attackStep = step;
-
-        // 前段の受付状態をリセット
         comboWindowOpen = false;
-        dodgeCancelOpen = false;
-        // TimelineActionPlayerの再生終了を待つために、期待するPreset名とActionIdを設定
-        expectedPresetName = timelineGroup;
-        expectedActionId = attackActionIds[step - 1];
+        expectedPresetName = actionSet.PresetName;
+        expectedActionId = actionId;
 
-        actionPlayer.ForcePlay(
-            timelineGroup,
-            attackActionIds[step - 1],
-            1f,
-            0.15f,
-            false
-        );
-        playerMove.LockOnMove(targetingSystem.CurrentTarget.transform, moveInput);
+        bool played = actionPlayer.ForcePlay(
+            actionSet.PresetName, actionId, 1f, 0.15f, false);
+        if (!played)
+        {
+            ResetActionState();
+            return;
+        }
+
+        if (targetingSystem != null && targetingSystem.CurrentTarget != null)
+            playerMove.LockOnMove(targetingSystem.CurrentTarget.transform, moveInput);
+        else
+            playerMove.MoveStop();
     }
+
     private void CancelAttack()
     {
         comboWindowOpen = false;
-        dodgeCancelOpen = false;
-
-        // コンボ段数をリセット
         attackStep = 0;
-
-        // 古い先行入力を持ち越さない
         ClearAttackBuffer();
-
         CurrentState = PlayerActionState.Locomotion;
+        expectedActionId = -1;
     }
+
     private void StartDodge(Vector3 moveInput)
     {
+        if (actionSet.DodgeActionId < 0)
+            return;
+
         CurrentState = PlayerActionState.Dodge;
         comboWindowOpen = false;
-        dodgeCancelOpen = false;
+        expectedPresetName = actionSet.PresetName;
+        expectedActionId = actionSet.DodgeActionId;
 
-        // TimelineActionPlayerの再生終了を待つために、期待するPreset名とActionIdを設定
-        expectedPresetName = timelineGroup;
-        expectedActionId = dodgeActionId;
-
-        actionPlayer.ForcePlay(
-            timelineGroup,
-            dodgeActionId,
-            1f,
-            0.15f,
-            false
-        );
+        if (!actionPlayer.ForcePlay(actionSet.PresetName, actionSet.DodgeActionId, 1f, 0.15f, false))
+        {
+            ResetActionState();
+            return;
+        }
 
         playerMove.StartDodge(moveInput, 0.5f);
     }
 
     private void StartSpecialAttack()
     {
+        if (actionSet.SpecialActionId < 0)
+            return;
+
         CurrentState = PlayerActionState.SpecialAttack;
-
         comboWindowOpen = false;
-        dodgeCancelOpen = false;
         attackStep = 0;
+        expectedPresetName = actionSet.PresetName;
+        expectedActionId = actionSet.SpecialActionId;
 
-        expectedPresetName = timelineGroup;
-        expectedActionId = specialActionId;
+        if (!actionPlayer.ForcePlay(actionSet.PresetName, actionSet.SpecialActionId, 1f, 0.15f, false))
+            ResetActionState();
+    }
 
-        actionPlayer.ForcePlay(
-            timelineGroup,
-            specialActionId,
-            1f,
-            0.15f,
-            false
-        );
+    private void PlayLocomotionIdle()
+    {
+        if (actionSet != null && actionPlayer != null)
+            actionPlayer.Play(actionSet.PresetName, actionSet.IdleActionId);
+    }
+
+    private void ResetActionState()
+    {
+        CurrentState = PlayerActionState.Locomotion;
+        comboWindowOpen = false;
+        attackStep = 0;
+        expectedActionId = -1;
+        expectedPresetName = null;
+        ClearAttackBuffer();
     }
 
     private void BufferAttackInput()
@@ -377,14 +301,4 @@ public class PlayerActionController : MonoBehaviour
     {
         attackBufferExpireTime = -1f;
     }
-    #endregion
-
-    private void FixedUpdate()
-    {
-        if (!charaGround.GetGround())
-            playerMove.ApplyGravity();
-    }
-
-
 }
-
