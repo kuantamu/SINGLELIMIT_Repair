@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b770b0b362d5104481d9f8bbde9e7ed, type: 3}
+  m_Name: TimelineAutomationSmokePreset
+  m_EditorClassIdentifier: Assembly-CSharp::TimelineActionPreset
+  presetName: TimelineAutomationSmoke
+  entries:
+  - id: 1
+    actionName: SmokeAction
+    timeline: {fileID: 11400000, guid: 7479ac08aa3d58c4f8f738dd3f4d8482, type: 2}
+    loopAnimation: 0
+    animationClip: {fileID: 7400000, guid: ee1b2fd64a929664dbeaa6c13b029180, type: 2}
+    defaultSpeed: 1
+    transitionDuration: 0

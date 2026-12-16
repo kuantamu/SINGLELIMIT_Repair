@@ -1396,6 +1396,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7276832169785731375, guid: 444fa619419605a4093bdcf6af9219a8, type: 3}
+      propertyPath: startingWeapon
+      value: 
+      objectReference: {fileID: 11400000, guid: 04c3e5f7eec42b14ba69c9c3d7035900, type: 2}
+    - target: {fileID: 8087338029633932872, guid: 444fa619419605a4093bdcf6af9219a8, type: 3}
+      propertyPath: statusBase
+      value: 
+      objectReference: {fileID: 11400000, guid: c03130c58d208684999feaeb7a844caf, type: 2}
     - target: {fileID: 9180862710487137376, guid: 444fa619419605a4093bdcf6af9219a8, type: 3}
       propertyPath: m_Name
       value: Player

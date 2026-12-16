@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cc339fb532372648a3ed6271b77aeab, type: 3}
+  m_Name: BlendTreeAutomationSmoke
+  m_EditorClassIdentifier: Assembly-CSharp::TimelineActionSystem.Animation.AnimationBlendTree
+  blendType: 1
+  parameterX: MoveX
+  parameterY: MoveY
+  children:
+  - animationClip: {fileID: 7400000, guid: 6a700e85edd785940a99eaf923a0035f, type: 2}
+    childBlendTree: {fileID: 0}
+    threshold: 0
+    positionY: 0
+    directParameter: 
+    speed: 1
+    loop: 1
+  - animationClip: {fileID: 7400000, guid: 4eeee92a41bc67142a2b91e821fa3d2c, type: 2}
+    childBlendTree: {fileID: 0}
+    threshold: 1
+    positionY: 0
+    directParameter: 
+    speed: 1
+    loop: 1
+  - animationClip: {fileID: 7400000, guid: 68c6b9f6c5a1d1e43b6e7faf8d21451b, type: 2}
+    childBlendTree: {fileID: 0}
+    threshold: 0
+    positionY: 1
+    directParameter: 
+    speed: 1
+    loop: 1
